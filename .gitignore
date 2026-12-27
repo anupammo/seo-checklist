@@ -1,4 +1,3 @@
-# Ignore marketing and screenshots folders, and README.md
-/marketing/
-/screenshots/
-/README.md
+*.zip
+dist/
+node_modules/

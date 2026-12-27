@@ -1,149 +1,89 @@
+# SEO Checklist by SEO Guru
 
-# SEO Checklist – On-Page SEO Analyzer Chrome Extension
+A Chrome extension that checks the SEO of the page you're on, in one click, and tells you what to fix.
 
-SEO Checklist is a modern, privacy-friendly Chrome extension that provides instant, client-side on-page SEO analysis for any website you visit. It gives you a clear, actionable checklist and visual feedback to help you optimize your pages for search engines—no server, no data collection, no permissions beyond what’s needed.
+## What it does
 
----
+- Click the icon, then **Check this page**.
+- It runs SEO Guru's check engine, the same 26 checks as the [SEO Guru](https://seoguru.anupammondal.in/) app, inside your browser.
+- It reads the page as visitors see it, after JavaScript has run, plus three public files from the same site: `robots.txt`, `sitemap.xml` and `llms.txt`.
+- You get a score out of 100, grouped by topic (on-page, content, technical, links, images, social, accessibility, AI search), with the worst problems first.
+- Each problem says what's wrong and what to change. **How to fix** opens a step-by-step guide in SEO Guru.
+- **Full report in SEO Guru** opens `https://seoguru.anupammondal.in/?url=<this page>` for the checks that need a server: link checks, page speed, history and PDF reports.
 
-## Install from Chrome Web Store
+It can't check Chrome's own pages (`chrome://`) or the Chrome Web Store; Chrome doesn't let extensions read them.
 
-[**Install SEO Checklist from the Chrome Web Store**](https://chromewebstore.google.com/detail/seo-checklist/jgigdhidhmgikfnccdnehcpgoggmagfh?hl=en-GB&authuser=0)
+## Install
 
----
-
-## Features
-
-- **No Permissions Needed Beyond Active Tab**: All analysis is performed client-side. No data leaves your browser.
-- **One-Click Analysis**: Instantly analyze the current tab’s HTML with a single click.
-- **Visual SEO Score**: Get a color-coded SEO score and feedback summary.
-- **Detailed Checklist**: Checks for:
-  - Title tag length (50–60 chars)
-  - Meta description length (120–160 chars)
-  - Heading structure (1 H1, multiple H2s)
-  - Content length (500+ words)
-  - Image alt texts
-  - Internal links
-  - Mobile viewport tag
-  - Canonical tag
-  - Schema markup
-- **Color-Coded Status**: Good, Warning, and Needs Work indicators for each check.
-- **Tooltips**: Hover for actual content and recommendations.
-- **Accordion UI**: Expand/collapse categories for a clean, modern look.
-- **Loading Indicator**: See when analysis is running.
-- **Works on Most Pages**: (Not available on Chrome Web Store, extensions, or `chrome://` pages due to browser restrictions.)
-
----
-
-
-## Manual Installation (Development)
-
-1. **Clone or Download this Repository**
-2. **Open Chrome and go to** `chrome://extensions/`
-3. **Enable "Developer mode"** (top right)
-4. **Click "Load unpacked"** and select the extension folder (containing `manifest.json`)
-
----
-
-## Usage
-
-1. Visit any website you want to analyze.
-2. Click the SEO Vision extension icon in your Chrome toolbar.
-3. Click **"Analyze Current Page"**.
-4. View your SEO score, checklist, and detailed results instantly.
-
----
-
-
-## Screenshots
-
-<p align="center">
-  <img src="screenshots/screenshot1.jpg" alt="SEO Checklist Screenshot 1" width="400" />
-  <img src="screenshots/screenshot2.jpg" alt="SEO Checklist Screenshot 2" width="400" />
-  <img src="screenshots/screenshot3.jpg" alt="SEO Checklist Screenshot 3" width="400" />
-  <img src="screenshots/screenshot4.jpg" alt="SEO Checklist Screenshot 4" width="400" />
-  <img src="screenshots/screenshot5.png" alt="SEO Checklist Screenshot 5" width="400" />
-</p>
-
----
-
-## How It Works
-
-- Uses the [Chrome Extensions Manifest V3](https://developer.chrome.com/docs/extensions/mv3/intro/) API.
-- Injects a script into the active tab to fetch the page’s HTML.
-- Parses and analyzes the HTML in the popup—**no data is sent anywhere**.
-- Displays results in a modern, interactive UI.
-
----
-
-## File & Folder Structure for Chrome Web Store Upload
-
-Only include the following files/folders in your upload ZIP:
-
-```
-SEO Checklist/
-│   LICENSE
-│   manifest.json
-│   popup.html
-│   popup.js
-│   README.md*
-│
-└───icons
-  icon16.png
-  icon48.png
-  icon128.png
-```
-
-Do **not** include `marketing/` or `screenshots/` folders in the upload ZIP. Upload screenshots and promo images separately in the Chrome Web Store dashboard.
-
----
-
-### Key Files
-
-- **manifest.json** – Extension configuration and permissions
-- **popup.html** – Extension popup UI
-- **popup.js** – Main logic for fetching and analyzing the page
-- **icons/** – Extension icons
-
-### Permissions
-
-```json
-"permissions": [
-  "scripting",
-  "activeTab"
-],
-"host_permissions": [
-  "<all_urls>"
-]
-```
-
----
-
-## Limitations
-
-- **Cannot analyze Chrome Web Store, extensions, or `chrome://` pages** (browser security restriction).
-- **Some sites may block script injection** (e.g., with CSP headers).
-- **SEO checks are basic and for guidance only**—always combine with manual review and other tools.
-
----
+[SEO Checklist on the Chrome Web Store](https://chromewebstore.google.com/detail/seo-checklist/jgigdhidhmgikfnccdnehcpgoggmagfh)
 
 ## Privacy
 
-SEO Vision does **not** collect, store, or transmit any data. All analysis is performed locally in your browser.
+The check runs in your browser and nothing is sent anywhere, unless you tap **Full report in SEO Guru**, which opens SEO Guru with the page's address. Permissions are `activeTab` and `scripting` only. Full policy: [marketing/privacy.html](marketing/privacy.html).
 
----
+## Development
+
+Needs Node.js and a checkout of [anupammo/seo-guru](https://github.com/anupammo/seo-guru) next to this folder (or set `SEO_GURU_DIR`).
+
+```sh
+npm install
+npm run sync-engine   # copy SEO Guru's checks into engine/
+npm run build         # bundle into dist/
+```
+
+Load it in Chrome: open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the `dist/` folder.
+
+```sh
+npm run typecheck     # TypeScript check
+npm test              # build, then run tests/extension.test.mjs
+npm run zip           # build and write seo-checklist-<version>.zip for the store
+```
+
+Layout:
+
+- `src/popup.ts`: the popup; runs the checks and shows the results.
+- `src/collect.ts`: runs in the checked tab; reads the page and the three site files.
+- `popup.html`, `popup.css`, `icons/`, `manifest.json`: copied into `dist/` as they are.
+- `engine/`: SEO Guru's check engine, copied in by `npm run sync-engine`. Don't edit it here.
+- `scripts/`: the sync and build scripts.
+- `marketing/`: store description, privacy policy and promo images (not part of the upload).
+
+## Updating the checks
+
+The checks live in the SEO Guru app (`src/lib/checks`). To bring the extension up to date:
+
+1. Pull the latest `seo-guru` checkout.
+2. Run `npm run sync-engine` (use `SEO_GURU_DIR=/path/to/seo-guru npm run sync-engine` if it isn't at `../seo-guru`). `engine/SOURCE.md` records the commit it was copied from.
+3. Run `npm run typecheck` and `npm test`.
+4. If the number of checks changed, update it in `manifest.json`, `popup.html` and `marketing/description.txt`.
+5. Bump `version` in both `manifest.json` and `package.json`, add a changelog entry below, then `npm run zip`.
+
+## Publishing
+
+In the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole), open SEO Checklist:
+
+1. **Package**: upload `seo-checklist-<version>.zip`.
+2. **Store listing**: paste the description from `marketing/description.txt`. Screenshots and promo tiles are uploaded here, not in the zip.
+3. **Privacy practices**: single purpose is "check the SEO of the current page"; justify `activeTab` (read the page after you click) and `scripting` (run the read step in that tab); declare that no user data is collected; link the published copy of `marketing/privacy.html` as the privacy policy.
+4. Submit for review.
+
+## Changelog
+
+### 2.0.0 (27 Dec 2026)
+
+- Renamed to "SEO Checklist by SEO Guru".
+- Runs SEO Guru's check engine: 26 checks instead of 9, scored the same way as the app.
+- Checks the page after JavaScript has run, and reads the site's `robots.txt`, `sitemap.xml` and `llms.txt`.
+- New checks include social previews, accessibility basics, AI crawlers and `llms.txt`.
+- Adds "How to fix" guides and "Full report in SEO Guru".
+- Rebuilt in TypeScript with a build step; the upload zip is made by `npm run zip`.
+
+### 1.1.1
+
+- Previous release: 9 basic on-page checks, run in the popup.
 
 ## License
 
-MIT License
+GNU General Public License v3.0. See [LICENSE](LICENSE).
 
----
-
-## Credits
-
-- UI inspired by modern design aspects.
-- Built with [Chrome Extensions API](https://developer.chrome.com/docs/extensions/).
-
-- **Developer:** [Anupam Mondal](https://anupammondal.in)
-
-
-
+Developer: [Anupam Mondal](https://anupammondal.in)

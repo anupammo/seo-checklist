@@ -3,46 +3,46 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SEO Vision Privacy Policy</title>
+    <title>SEO Checklist Privacy Policy</title>
     <style>
-        body { font-family: 'Inter', sans-serif; line-height: 1.6; max-width: 800px; margin: 0 auto; padding: 20px; }
-        h1 { color: #4361ee; }
-        h2 { margin-top: 25px; color: #3f37c9; }
-        .last-updated { font-style: italic; color: #666; }
+        body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.6; max-width: 800px; margin: 0 auto; padding: 20px; color: #0f172a; }
+        h1 { color: #4a2fd6; }
+        h2 { margin-top: 25px; }
+        .last-updated { font-style: italic; color: #475467; }
     </style>
 </head>
 <body>
-    <h1>SEO Vision Privacy Policy</h1>
-    <p class="last-updated">Last Updated: August 2025</p>
+    <h1>SEO Checklist Privacy Policy</h1>
+    <p class="last-updated">Last updated: 27 December 2026 (version 2.0)</p>
 
-    <h2>1. Data Collection</h2>
-    <p>SEO Vision does <strong>not</strong> collect, store, or transmit:</p>
+    <h2>1. What the extension reads</h2>
+    <p>Only when you click <strong>Check this page</strong>, SEO Checklist reads the page open in the current tab, after its scripts have run. It also reads three public files from that same website, the same ones search engines read: <code>/robots.txt</code>, <code>/sitemap.xml</code> and <code>/llms.txt</code>. It reads nothing on other tabs or other websites, and nothing in the background.</p>
+
+    <h2>2. Where the check runs</h2>
+    <p>The checks run inside your browser. The page, its address and the results are not sent to us or to anyone else, and they are not stored: closing the popup clears them.</p>
+
+    <h2>3. "Full report in SEO Guru"</h2>
+    <p>If you tap <strong>Full report in SEO Guru</strong>, a new tab opens SEO Guru (seoguru.anupammondal.in) with the page's address filled in, and SEO Guru checks that public address from its server. Only the address is passed, not the page content. SEO Guru's own <a href="https://seoguru.anupammondal.in/privacy">privacy policy</a> covers what happens there. Nothing is sent to SEO Guru unless you tap that button. Links from the extension to SEO Guru carry <code>utm_source=seo-checklist</code> so we can count visits that come from the extension.</p>
+
+    <h2>4. What we never collect</h2>
     <ul>
-        <li>Personal user information</li>
-        <li>Website content you analyze</li>
+        <li>Personal information</li>
         <li>Browsing history</li>
-        <li>Any other sensitive data</li>
+        <li>The content of the pages you check</li>
+        <li>Cookies or sign-in details (files are read without cookies)</li>
     </ul>
+    <p>We don't sell or share data, and we don't use it for advertising or credit decisions.</p>
 
-    <h2>2. How We Process Information</h2>
-    <p>All analysis occurs locally in your browser:</p>
+    <h2>5. Permissions</h2>
     <ul>
-        <li>Page content is processed temporarily during analysis</li>
-        <li>No data is sent to external servers</li>
-        <li>Results are never stored persistently</li>
+        <li><code>activeTab</code>: read the current tab, only after you click the extension.</li>
+        <li><code>scripting</code>: run the read-the-page step in that tab.</li>
     </ul>
 
-    <h2>3. Permissions Explanation</h2>
-    <p>The <code>activeTab</code> permission allows:</p>
-    <ul>
-        <li>Reading the current webpage's DOM for SEO analysis</li>
-        <li>Functionality only when you click the extension icon</li>
-    </ul>
+    <h2>6. Changes to this policy</h2>
+    <p>Changes are posted on this page with a new "Last updated" date. If a future version sends anything more, for example after you choose to connect your SEO Guru account, this page will say so before that version is published.</p>
 
-    <h2>4. Changes to This Policy</h2>
-    <p>Policy updates will be posted on this page with revised "Last Updated" dates.</p>
-
-    <h2>5. Contact</h2>
-    <p>For questions: <a href="mailto:privacy@example.com">privacy@example.com</a></p>
+    <h2>7. Contact</h2>
+    <p>Questions: open an issue at <a href="https://github.com/anupammo/seo-checklist/issues">github.com/anupammo/seo-checklist/issues</a>.</p>
 </body>
 </html>
