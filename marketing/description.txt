@@ -1,26 +1,27 @@
-SEO Vision - The Ultimate 2025 On-Page Analyzer
+SEO Checklist by SEO Guru
 
-★ Featured in "Top SEO Tools" by Search Engine Land ★
+Check any page's SEO in one click, with the same 26 checks as the SEO Guru app, and see how to fix each problem, with code you can copy for the common ones.
 
-What it does:
-✓ Instant SEO scoring (0-100)
-✓ Title tag & meta description optimization
-✓ Heading structure analysis
-✓ Content quality evaluation
-✓ Technical SEO checks
+What it checks
+✓ Title and meta description: present, and a length that fits in Google's results
+✓ Headings: one H1 and a clear outline
+✓ Content: enough text, readable structure
+✓ Technical: canonical, robots meta, viewport, language, HTTPS, clean URLs and a sitemap (sitemap.xml or listed in robots.txt)
+✓ Links and images: link text, missing alt text, missing image sizes
+✓ Social previews: Open Graph and Twitter/X cards
+✓ Structured data (schema.org JSON-LD)
+✓ Accessibility basics that also help SEO
+✓ AI search: llms.txt and whether AI crawlers are blocked
 
-Why choose us:
-🔍 No data collection - 100% private
-🚀 One-click analysis
-💡 Actionable recommendations
-🎯 Updated for 2025 ranking factors
+How it works
+• Click the icon, then "Check this page". You get a score out of 100, grouped by topic, worst problems first.
+• Each problem says what's wrong and what to change. For common fixes (title, description, canonical, social tags, structured data and more) there's code filled in with the page's own details, ready to copy. "How to fix" opens a step-by-step guide in SEO Guru.
+• It reads the page as visitors see it, after JavaScript has run, so sites built with React, Vue, Wix or Webflow are checked on their real content.
+• Want more? "Full report in SEO Guru" opens the page in SEO Guru: link checks, page speed, history, PDF reports.
 
-Perfect for:
-• SEO specialists
-• Content creators
-• Web developers
-• Marketing teams
+Private by design
+The check runs in your browser. The page you check isn't sent anywhere. Only "Full report in SEO Guru" opens SEO Guru with the page's address.
 
-Install now to optimize pages in seconds!
+Made for site owners, freelancers, content writers, developers and small marketing teams.
 
-Keywords: seo analyzer, on-page optimization, meta tag checker, content audit, technical seo, ranking factors
+Free. No account needed.
