@@ -24,6 +24,8 @@ export async function collectPage() {
     url: location.href,
     html: doctype + document.documentElement.outerHTML,
     signals: {
+      // Read in the browser after scripts ran, so checks word their hints for the rendered page.
+      rendered: true,
       robotsTxt: robots && robots.status === 200 ? robots.body : null,
       sitemapFound: !!sitemap && sitemap.status === 200 && /<(urlset|sitemapindex)[\s>]/i.test(sitemap.body),
       llmsTxtFound:

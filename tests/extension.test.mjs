@@ -218,6 +218,7 @@ async function runPopupOn(pageUrl, { screenshot } = {}) {
       url: location.href,
       html: doctype + document.documentElement.outerHTML,
       signals: {
+        rendered: true, // as src/collect.ts
         robotsTxt: robots && robots.status === 200 ? robots.body : null,
         sitemapFound: !!sitemap && sitemap.status === 200 && /<(urlset|sitemapindex)[\s>]/i.test(sitemap.body),
         llmsTxtFound: !!llms && llms.status === 200 && !/html/i.test(llms.type) && !/^\s*</.test(llms.body) && llms.body.trim().length > 0,
@@ -242,6 +243,7 @@ try {
   check(a.result.items === refA.checks.length, `page A shows every check (${a.result.items} of ${refA.checks.length})`);
   const st = (id) => refA.checks.find((c) => c.id === id)?.status;
   console.log(`  meta description: ${st('meta-description')}, image alt: ${st('images-alt')}, canonical: ${st('canonical')}, ai-crawlers: ${st('ai-crawlers')}, sitemap: ${st('sitemap')}`);
+  check(!a.result.listText.includes('built by JavaScript'), 'no raw-HTML hint about JavaScript in the extension (pages are read after scripts run)');
   check(a.collected.signals.robotsTxt?.includes('User-agent') && a.collected.signals.sitemapFound && !a.collected.signals.llmsTxtFound, 'page A site files read (robots.txt yes, sitemap yes, llms.txt no)');
   check(a.result.injectedB === 0, 'page title "<b>x</b>" is not parsed as HTML in the popup');
   check(a.result.listText.includes('Handmade <b>x</b> mugs'), 'page title text "<b>x</b>" is shown literally as text');

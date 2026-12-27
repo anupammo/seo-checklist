@@ -28,7 +28,7 @@ export function h2Check({ h2Count: n }: PageContext): SEOCheck {
   };
 }
 
-export function contentLengthCheck({ wordCount: w }: PageContext): SEOCheck {
+export function contentLengthCheck({ wordCount: w, rendered }: PageContext): SEOCheck {
   return {
     id: 'content-length',
     category: 'Content',
@@ -36,10 +36,12 @@ export function contentLengthCheck({ wordCount: w }: PageContext): SEOCheck {
     status: w >= 500 ? 'good' : w >= 300 ? 'warning' : 'error',
     score: w >= 500 ? 8 : w >= 300 ? 4 : 2,
     maxScore: 8,
-    message: w < 50 ? `~${w} words in the page's HTML` : `~${w} words detected`,
+    message: w < 50 ? (rendered ? `~${w} words on the page` : `~${w} words in the page's HTML`) : `~${w} words detected`,
     recommendation:
       w < 50
-        ? 'Almost no text in the HTML. If the page is built by JavaScript, search engines may see it like this too: put the main content in the HTML'
+        ? rendered
+          ? 'Almost no text on the page. Add the main content as text, not only images or video'
+          : 'Almost no text in the HTML. If the page is built by JavaScript, search engines may see it like this too: put the main content in the HTML'
         : w < 500
           ? 'Add more content (aim for 500+ words)'
           : 'Content length is good',

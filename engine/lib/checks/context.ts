@@ -7,6 +7,11 @@ export interface SiteSignals {
   sitemapFound?: boolean;
   /** True when /llms.txt returned a plain-text or Markdown file. */
   llmsTxtFound?: boolean;
+  /**
+   * True when the HTML was read from the browser after scripts ran (the SEO Checklist extension).
+   * False or missing means the raw HTML the server sent (the app's audit). Changes wording only, never scores.
+   */
+  rendered?: boolean;
 }
 
 export interface LinkInfo {
@@ -25,6 +30,8 @@ export interface PageContext {
   url: URL;
   html: string;
   signals: SiteSignals;
+  /** True when the HTML is the rendered page (after JavaScript), from `signals.rendered`. */
+  rendered: boolean;
   lang: string;
   title: string;
   metaDescription: string;
@@ -216,6 +223,7 @@ export function buildContext(pageUrl: string, html: string, signals: SiteSignals
     url,
     html,
     signals,
+    rendered: signals.rendered === true,
     lang: clean($('html').attr('lang')),
     title: clean($('head title').first().text() || $('title').first().text()),
     metaDescription: meta('name', 'description'),
