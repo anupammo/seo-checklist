@@ -9,7 +9,16 @@
 // http://127.0.0.1/* (the real manifest is not changed), opens popup.html as a tab, then brings the test
 // page tab to the front so chrome.tabs.query({active, currentWindow}) returns it, as it would for the popup.
 //
-// Optional env: SCREENSHOT=<png path> saves the popup with results (2x). DUMP_DIR=<dir> saves what the
+// Also tested: "Show on page" outlines and labels on the checked page (and their removal), the "Show on page"
+// scroll links, the side-panel layout (popup.html?panel=1 in a tab, then the real side panel opened by the
+// "Open in side panel" button and driven over the DevTools protocol), the real toolbar popup keeping its 380px
+// layout (chrome.action.openPopup), the message shown when the extension has no access to a tab (a second copy
+// of the extension exactly as shipped, without the test host permission), and that the shipped manifest gives
+// no install warnings. Not automatable: clicking the toolbar icon itself, so the activeTab grant a real click
+// gives is not exercised; the test copy's host permission stands in for it.
+//
+// Optional env: SCREENSHOT=<png path> saves the popup with results (2x). HL_SCREENSHOT=<png path> saves the
+// test page with highlights on (2x). DUMP_DIR=<dir> saves what the
 // extension collected for each page (url, html, signals) as JSON, for parity runs against the app.
 import { createServer } from 'node:http';
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync, realpathSync } from 'node:fs';
@@ -46,9 +55,13 @@ const PAGE_A = `<!DOCTYPE html>
 <h1>Handmade mugs</h1>
 <p>We make stoneware mugs by hand in a small studio. Every mug is thrown on the wheel, trimmed, glazed and fired twice.</p>
 <p>Each one holds about 350 ml and is safe in the dishwasher and microwave. Pick a glaze below.</p>
+<p><a href="/cart"><svg width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8"></circle></svg></a></p>
+<div class="spacer" style="height: 900px"></div>
 <img src="/mug.png" width="300" height="200">
 <h2>Glazes</h2>
 <p>Blue, white and speckled oat. <a href="/about">About the studio</a>.</p>
+<h4>Caring for your mug</h4>
+<p>Hand wash the speckled glaze to keep its shine.</p>
 </body>
 </html>`;
 
@@ -74,6 +87,8 @@ const APP_JS = `document.addEventListener('DOMContentLoaded', () => {
   }, 50);
 });`;
 
+// A 1×1 oat-coloured PNG, stretched to the img's 300×200.
+const MUG_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4dnwDAATEAk4PblhYAAAAAElFTkSuQmCC', 'base64');
 const ROBOTS = 'User-agent: *\nAllow: /\nSitemap: http://127.0.0.1/sitemap.xml\n';
 const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>http://127.0.0.1/</loc></url></urlset>';
 
@@ -85,7 +100,7 @@ const server = createServer((req, res) => {
   if (path === '/app.js') return send(200, 'text/javascript', APP_JS);
   if (path === '/robots.txt') return send(200, 'text/plain', ROBOTS);
   if (path === '/sitemap.xml') return send(200, 'application/xml', SITEMAP);
-  if (path === '/mug.png') return send(200, 'image/png', Buffer.alloc(0));
+  if (path === '/mug.png') return send(200, 'image/png', MUG_PNG);
   return send(404, 'text/html', '<!DOCTYPE html><title>Not found</title>');
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -109,10 +124,14 @@ const manifest = JSON.parse(readFileSync(join(extDir, 'manifest.json'), 'utf8'))
 manifest.host_permissions = ['http://127.0.0.1/*'];
 writeFileSync(join(extDir, 'manifest.json'), JSON.stringify(manifest, null, 2));
 const realExt = realpathSync(extDir);
+// A second copy exactly as shipped (no host permission), to see what happens on a tab it has no access to.
+const plainDir = join(scratch, 'ext-plain');
+cpSync(join(root, 'dist'), plainDir, { recursive: true });
+const plainExt = realpathSync(plainDir);
 const context = await chromium.launchPersistentContext(join(scratch, 'profile'), {
   channel: 'chromium', // full Chromium in new headless mode; the headless shell can't load extensions
   headless: true,
-  args: [`--disable-extensions-except=${realExt}`, `--load-extension=${realExt}`],
+  args: [`--disable-extensions-except=${realExt},${plainExt}`, `--load-extension=${realExt},${plainExt}`],
   viewport: { width: 380, height: 600 },
   deviceScaleFactor: 2,
   colorScheme: 'light',
@@ -120,13 +139,51 @@ const context = await chromium.launchPersistentContext(join(scratch, 'profile'),
 // The extension id, read from chrome://extensions.
 const extPage = await context.newPage();
 await extPage.goto('chrome://extensions');
-const extId = await extPage.evaluate((path) => new Promise((done) =>
-  chrome.developerPrivate.getExtensionsInfo((list) => done(list.find((x) => x.path === path)?.id))), realExt);
+const extIds = await extPage.evaluate((paths) => new Promise((done) =>
+  chrome.developerPrivate.getExtensionsInfo((list) => done(paths.map((p) => list.find((x) => x.path === p)?.id)))), [realExt, plainExt]);
 await extPage.close();
-if (!extId) throw new Error('extension did not load');
+const [extId, plainId] = extIds;
+if (!extId || !plainId) throw new Error('extension did not load');
 
 // Don't need SEO Guru to answer; we only check which URL "Full report" opens.
 await context.route('https://seoguru.anupammondal.in/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'ok' }));
+
+// The real side panel and toolbar popup aren't Playwright pages, but they are DevTools targets: find the popup.html
+// page target nothing is attached to yet and talk to it over the protocol (Runtime.evaluate with userGesture = a click).
+async function attachExtensionView(fromPage, id) {
+  const cdp = await context.newCDPSession(fromPage);
+  const { targetInfos } = await cdp.send('Target.getTargets');
+  const t = targetInfos.find((x) => x.type === 'page' && !x.attached && x.url === `chrome-extension://${id}/popup.html`);
+  if (!t) return null;
+  const { sessionId } = await cdp.send('Target.attachToTarget', { targetId: t.targetId, flatten: false });
+  let next = 1;
+  const waiting = new Map();
+  cdp.on('Target.receivedMessageFromTarget', (e) => {
+    if (e.sessionId !== sessionId) return;
+    const msg = JSON.parse(e.message);
+    waiting.get(msg.id)?.(msg);
+    waiting.delete(msg.id);
+  });
+  const evalIn = async (expression) => {
+    const id = next++;
+    const reply = new Promise((done) => waiting.set(id, done));
+    const message = JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true, userGesture: true } });
+    await cdp.send('Target.sendMessageToTarget', { sessionId, message });
+    const r = await reply;
+    if (r.error || r.result?.exceptionDetails) throw new Error(JSON.stringify(r.error || r.result.exceptionDetails));
+    return r.result.result.value;
+  };
+  return {
+    eval: evalIn,
+    async waitFor(expression, timeout = 15000) {
+      for (const end = Date.now() + timeout; Date.now() < end; await new Promise((r) => setTimeout(r, 100))) {
+        const v = await evalIn(expression);
+        if (v) return v;
+      }
+      throw new Error(`side panel: timed out waiting for ${expression}`);
+    },
+  };
+}
 
 async function runPopupOn(pageUrl, { screenshot } = {}) {
   const target = await context.newPage();
@@ -161,6 +218,7 @@ async function runPopupOn(pageUrl, { screenshot } = {}) {
       url: location.href,
       html: doctype + document.documentElement.outerHTML,
       signals: {
+        rendered: true, // as src/collect.ts
         robotsTxt: robots && robots.status === 200 ? robots.body : null,
         sitemapFound: !!sitemap && sitemap.status === 200 && /<(urlset|sitemapindex)[\s>]/i.test(sitemap.body),
         llmsTxtFound: !!llms && llms.status === 200 && !/html/i.test(llms.type) && !/^\s*</.test(llms.body) && llms.body.trim().length > 0,
@@ -185,6 +243,7 @@ try {
   check(a.result.items === refA.checks.length, `page A shows every check (${a.result.items} of ${refA.checks.length})`);
   const st = (id) => refA.checks.find((c) => c.id === id)?.status;
   console.log(`  meta description: ${st('meta-description')}, image alt: ${st('images-alt')}, canonical: ${st('canonical')}, ai-crawlers: ${st('ai-crawlers')}, sitemap: ${st('sitemap')}`);
+  check(!a.result.listText.includes('built by JavaScript'), 'no raw-HTML hint about JavaScript in the extension (pages are read after scripts run)');
   check(a.collected.signals.robotsTxt?.includes('User-agent') && a.collected.signals.sitemapFound && !a.collected.signals.llmsTxtFound, 'page A site files read (robots.txt yes, sitemap yes, llms.txt no)');
   check(a.result.injectedB === 0, 'page title "<b>x</b>" is not parsed as HTML in the popup');
   check(a.result.listText.includes('Handmade <b>x</b> mugs'), 'page title text "<b>x</b>" is shown literally as text');
@@ -207,6 +266,185 @@ try {
   check(b.result.score !== rawB.overallScore, `page B is scored on the rendered DOM, not the raw HTML (${b.result.score} vs raw ${rawB.overallScore})`);
   check(b.result.listText.includes('Rendered by JavaScript title here'), 'page B: JavaScript-set title appears in the results');
   check(b.errors.length === 0, `no console errors in the popup${b.errors.length ? ': ' + b.errors.join(' | ') : ''}`);
+
+  // ---- Show on page (page A) ----
+  const { target: pa, popup: pp } = a;
+  await pa.bringToFront();
+  await pp.click('#highlight');
+  await pp.waitForFunction(() => document.getElementById('hl-status').textContent.startsWith('Marked'), null, { timeout: 5000 });
+  const hlText = await pp.textContent('#hl-status');
+  console.log(`  highlight: ${hlText}`);
+  const marks = () => pa.evaluate(() => {
+    const img = document.querySelector('img');
+    const cart = document.querySelector('a[href="/cart"]');
+    const h4 = document.querySelector('h4');
+    const cs = getComputedStyle(img);
+    return {
+      imgMarked: img.classList.contains('seo-guru-hl-mark') && img.classList.contains('seo-guru-hl-alt'),
+      outline: `${cs.outlineStyle} ${cs.outlineWidth}`,
+      linkMarked: cart.classList.contains('seo-guru-hl-link'),
+      headingMarked: h4.classList.contains('seo-guru-hl-heading'),
+      h1Marked: document.querySelector('h1').classList.contains('seo-guru-hl-mark'),
+      labels: [...document.querySelectorAll('.seo-guru-hl-root .seo-guru-hl-label')].map((l) => l.textContent),
+      anyLeft: document.querySelectorAll('[class*="seo-guru-hl-"]').length,
+      injectedB: document.querySelectorAll('.seo-guru-hl-root b').length,
+      imgWidth: img.getBoundingClientRect().width,
+      scrollY: window.scrollY,
+    };
+  });
+  let m = await marks();
+  check(m.imgMarked && m.outline === 'solid 3px', `highlight on: image without alt is outlined (${m.outline})`);
+  check(m.labels.includes('SEO Guru · No alt text'), `highlight on: image gets a "No alt text" label (${m.labels.join(' | ')})`);
+  check(m.linkMarked && m.labels.includes('SEO Guru · Link has no text'), 'highlight on: link without text is marked');
+  check(m.headingMarked && m.labels.some((l) => l.includes('H4 after H2')), 'highlight on: skipped heading level (H4 after H2) is marked');
+  check(!m.h1Marked, 'highlight on: the single H1 is not marked');
+  check(m.imgWidth === 300, `highlight doesn't change layout (image still ${m.imgWidth}px wide)`);
+  check(m.injectedB === 0, 'labels contain no page HTML');
+  const refAlt = refA.images.missingAlt.length;
+  check(hlText.includes(`${refAlt} image${refAlt === 1 ? '' : 's'} without alt text`), `highlight count matches the engine's missing-alt count (${refAlt})`);
+  check(hlText.includes(`${refA.links.noText.length} link`), `highlight count matches the engine's no-text link count (${refA.links.noText.length})`);
+
+  if (process.env.HL_SCREENSHOT) {
+    await pa.setViewportSize({ width: 900, height: 640 });
+    // Shrink the spacer so every marked element fits in one shot (labels follow on resize), then put it back.
+    await pa.evaluate(() => { document.querySelector('.spacer').style.height = '8px'; window.scrollTo(0, 0); window.dispatchEvent(new Event('resize')); });
+    await pa.waitForTimeout(400);
+    mkdirSync(dirname(process.env.HL_SCREENSHOT), { recursive: true });
+    await pa.screenshot({ path: process.env.HL_SCREENSHOT });
+    await pa.evaluate(() => { document.querySelector('.spacer').style.height = '900px'; });
+    console.log(`  saved ${process.env.HL_SCREENSHOT}`);
+    await pa.setViewportSize({ width: 380, height: 600 });
+  }
+
+  // "Show on page" for alt text scrolls the page to the image.
+  await pa.evaluate(() => window.scrollTo(0, 0));
+  await pp.click('#list button[data-show="alt"]');
+  await pp.waitForFunction(() => document.getElementById('hl-status').textContent.startsWith('Marked'), null, { timeout: 5000 });
+  await pa.waitForTimeout(1200);
+  m = await marks();
+  check(m.scrollY > 300, `"Show on page" scrolls to the image without alt (scrollY ${m.scrollY})`);
+  check(m.labels.filter((l) => l === 'SEO Guru · No alt text').length === 1, 'showing again doesn\'t double the labels');
+  for (const kind of ['link', 'heading']) {
+    const btn = await pp.$(`#list button[data-show="${kind}"]`);
+    if (btn) await btn.click();
+    check(!!btn, `"Show on page" link for ${kind} checks`);
+  }
+  await pa.waitForTimeout(300);
+  check(a.errors.length === 0, `no console errors while showing on page${a.errors.length ? ': ' + a.errors.join(' | ') : ''}`);
+
+  // Toggle off removes everything.
+  await pp.click('#highlight');
+  await pa.waitForTimeout(200);
+  m = await marks();
+  check(m.anyLeft === 0 && m.labels.length === 0 && m.outline.startsWith('none'), `highlight off: all marks and labels removed (${m.anyLeft} left, outline ${m.outline})`);
+
+  // "Check again" removes them too.
+  await pp.click('#highlight');
+  await pp.waitForFunction(() => document.getElementById('hl-status').textContent.startsWith('Marked'), null, { timeout: 5000 });
+  await pa.bringToFront();
+  await pp.click('#again');
+  await pp.waitForSelector('#results:not([hidden])', { timeout: 15000 });
+  m = await marks();
+  const toggleOff = await pp.$eval('#highlight', (x) => !x.checked);
+  check(m.anyLeft === 0 && toggleOff, `"Check again" removes the highlights and resets the toggle (${m.anyLeft} left)`);
+
+  // ---- Side panel layout: popup.html?panel=1, opened as a tab ----
+  const target = await context.newPage();
+  await target.goto(`${base}/`, { waitUntil: 'load' });
+  const panel = await context.newPage();
+  await panel.setViewportSize({ width: 640, height: 700 });
+  const panelErrors = [];
+  panel.on('pageerror', (e) => panelErrors.push(String(e)));
+  panel.on('console', (x) => { if (x.type() === 'error') panelErrors.push(x.text()); });
+  await panel.goto(`chrome-extension://${extId}/popup.html?panel=1`);
+  await panel.waitForFunction(() => document.documentElement.dataset.view === 'panel');
+  const layout = await panel.evaluate(() => ({ body: document.body.getBoundingClientRect().width, side: document.getElementById('side-panel').hidden }));
+  check(layout.body > 600, `side panel layout uses the full width (${layout.body}px in a 640px window; the popup is 380px)`);
+  check(layout.side, 'side panel: "Open in side panel" button is hidden there');
+  await target.bringToFront();
+  await panel.click('#analyze');
+  await panel.waitForSelector('#results:not([hidden])', { timeout: 15000 });
+  const forText = await panel.evaluate(() => ({ title: document.getElementById('page-title').textContent, url: document.getElementById('page').textContent }));
+  check(forText.url === `${base}/` && forText.title.includes('Handmade'), `side panel shows which page the results are for (${forText.title} · ${forText.url})`);
+  // Switching tabs: the panel says the results are for another tab; Check again checks the new one.
+  const other = await context.newPage();
+  await other.goto(`${base}/js.html`, { waitUntil: 'load' });
+  await other.waitForTimeout(300);
+  await other.bringToFront();
+  await panel.waitForFunction(() => !document.getElementById('stale').hidden, null, { timeout: 5000 }).catch(() => {});
+  const stale = await panel.evaluate(() => (document.getElementById('stale').hidden ? '' : document.getElementById('stale').textContent));
+  check(stale.includes('another tab'), `side panel notices the tab changed ("${stale}")`);
+  await panel.click('#again');
+  await panel.waitForSelector('#results:not([hidden])', { timeout: 15000 });
+  const again = await panel.evaluate(() => ({ url: document.getElementById('page').textContent, stale: document.getElementById('stale').hidden }));
+  check(again.url === `${base}/js.html` && again.stale, `side panel "Check again" checks the tab you're on now (${again.url})`);
+  check(panelErrors.length === 0, `no console errors in the side panel layout${panelErrors.length ? ': ' + panelErrors.join(' | ') : ''}`);
+
+  // The popup itself, opened as a tab, offers the side panel; try opening it (a real click is a user gesture).
+  const tabView = await context.newPage();
+  await tabView.goto(`chrome-extension://${extId}/popup.html`);
+  await tabView.waitForFunction(() => !!document.documentElement.dataset.view);
+  const tabInfo = await tabView.evaluate(() => ({ view: document.documentElement.dataset.view, side: !document.getElementById('side-panel').hidden }));
+  check(tabInfo.view === 'tab' && tabInfo.side, `popup.html in a tab: layout "${tabInfo.view}", "Open in side panel" shown`);
+  await tabView.click('#side-panel');
+  await tabView.waitForTimeout(500);
+  const sideStatus = await tabView.textContent('#status');
+  const panels = await tabView.evaluate(async () => (await chrome.runtime.getContexts({ contextTypes: ['SIDE_PANEL'] })).map((c) => c.documentUrl));
+  console.log(`  sidePanel.open from a click: ${sideStatus ? `"${sideStatus}"` : 'no error'}; side panel contexts: ${JSON.stringify(panels)}`);
+  check(!sideStatus && panels.some((u) => u.endsWith('/popup.html')), '"Open in side panel" (Side panel button) opens popup.html in the side panel');
+  const real = await attachExtensionView(tabView, extId);
+  check(!!real, 'the real side panel can be reached (through the DevTools protocol)');
+  if (real) {
+    // The real side panel: detected as the panel (not the popup), and it checks the active tab.
+    const info = await real.eval(`({ view: document.documentElement.dataset.view, side: document.getElementById('side-panel').hidden, w: document.body.getBoundingClientRect().width })`);
+    check(info.view === 'panel' && info.side, `real side panel: layout "${info.view}" (${info.w}px wide), no side-panel button`);
+    await target.bringToFront();
+    await real.eval(`document.getElementById('analyze').click()`);
+    const url = await real.waitFor(`!document.getElementById('results').hidden && document.getElementById('page').textContent`);
+    check(url === `${base}/`, `real side panel checks the active tab (test copy with host permission): ${url}`);
+  }
+
+  // The real toolbar popup (chrome.action.openPopup): it must keep the fixed 380px popup layout.
+  const popupOpened = await tabView.evaluate(() => chrome.action.openPopup().then(() => 'ok', (e) => String(e?.message ?? e)));
+  await tabView.waitForTimeout(500);
+  const realPopup = popupOpened === 'ok' ? await attachExtensionView(tabView, extId) : null;
+  if (realPopup) {
+    const info = await realPopup.eval(`({ view: document.documentElement.dataset.view, w: document.body.getBoundingClientRect().width, side: !document.getElementById('side-panel').hidden })`);
+    check(info.view === 'popup' && info.w === 380 && info.side, `real toolbar popup: layout "${info.view}", ${info.w}px wide, "Open in side panel" shown`);
+  } else console.log(`  real toolbar popup: couldn't be opened here (${popupOpened})`);
+
+  // activeTab and the side panel: the shipped copy (no host permission) in a real side panel, clicked there.
+  const plainTab = await context.newPage();
+  await plainTab.goto(`chrome-extension://${plainId}/popup.html`);
+  await plainTab.waitForFunction(() => !!document.documentElement.dataset.view);
+  await plainTab.click('#side-panel');
+  await plainTab.waitForTimeout(500);
+  const plainPanel = await attachExtensionView(plainTab, plainId);
+  check(!!plainPanel, 'the shipped copy opens in a real side panel too');
+  if (plainPanel) {
+    await target.bringToFront();
+    // Runtime.evaluate with userGesture: a click inside the side panel.
+    await plainPanel.eval(`document.getElementById('analyze').click()`);
+    const msg = await plainPanel.waitFor(`!document.getElementById('start').hidden && !/Checking/.test(document.getElementById('status').textContent) && document.getElementById('status').textContent`);
+    console.log(`  shipped copy in a real side panel, no icon click on the tab: "${msg}"`);
+    check(/click its icon/i.test(msg), 'real side panel without an activeTab grant: a click in the panel does not grant access, and it says what to do');
+  }
+
+  // ---- No access to the tab (as in a side panel on a tab you haven't clicked the icon on) ----
+  const noGrant = await context.newPage();
+  await noGrant.goto(`chrome-extension://${plainId}/popup.html?panel=1`);
+  await target.bringToFront();
+  await noGrant.click('#analyze');
+  await noGrant.waitForFunction(() => !document.getElementById('start').hidden && !/Checking/.test(document.getElementById('status').textContent) && document.getElementById('status').textContent, null, { timeout: 10000 });
+  const denied = await noGrant.textContent('#status');
+  check(/click its icon/i.test(denied), `no access to the tab: explains what to do ("${denied}")`);
+
+  // ---- The shipped manifest gives no install warnings (sidePanel, activeTab and scripting have none) ----
+  const shipped = readFileSync(join(root, 'dist/manifest.json'), 'utf8');
+  const warnings = await noGrant.evaluate((m) => new Promise((done) => chrome.management.getPermissionWarningsByManifest(m, done)), shipped);
+  check(Array.isArray(warnings) && warnings.length === 0, `shipped manifest has no permission warnings (${JSON.stringify(warnings)})`);
+  const shippedJson = JSON.parse(shipped);
+  check(shippedJson.permissions.includes('sidePanel') && shippedJson.side_panel?.default_path === 'popup.html' && !shippedJson.host_permissions, 'manifest: sidePanel permission and side_panel path, no host permissions');
 
   if (process.env.DUMP_DIR) {
     mkdirSync(process.env.DUMP_DIR, { recursive: true });

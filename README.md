@@ -9,17 +9,21 @@ A Chrome extension that checks the SEO of the page you're on, in one click, and 
 - It reads the page as visitors see it, after JavaScript has run, plus three public files from the same site: `robots.txt`, `sitemap.xml` and `llms.txt`.
 - You get a score out of 100, grouped by topic (on-page, content, technical, links, images, social, accessibility, AI search), with the worst problems first.
 - Each problem says what's wrong and what to change. **How to fix** opens a step-by-step guide in SEO Guru.
+- **Show on page** outlines the problems on the page itself: images without alt text, links without text and heading problems (no H1, more than one H1, no H2, skipped levels such as an H4 straight after an H2), each with a small label. The **Show on page** link on those checks scrolls to the first one. Turning it off, **Check again** or reloading the page removes every mark.
+- The **Side panel** button (top right of the popup) keeps the results open beside the page while you browse. The panel says which page the results are for and tells you when you've moved to another tab; **Check again** checks the tab you're on.
 - **Full report in SEO Guru** opens `https://seoguru.anupammondal.in/?url=<this page>` for the checks that need a server: link checks, page speed, history and PDF reports.
 
 It can't check Chrome's own pages (`chrome://`) or the Chrome Web Store; Chrome doesn't let extensions read them.
 
+In the side panel, Chrome only lets the extension read a tab after you click the SEO Checklist icon on that tab (that click is what grants `activeTab`; a click inside the panel doesn't). If you switch to a tab you haven't clicked the icon on, the panel says so: click the icon there, then **Check again**.
+
 ## Install
 
-[SEO Checklist on the Chrome Web Store](https://chromewebstore.google.com/detail/seo-checklist/jgigdhidhmgikfnccdnehcpgoggmagfh)
+[SEO Checklist on the Chrome Web Store](https://chromewebstore.google.com/detail/seo-checklist/jgigdhidhmgikfnccdnehcpgoggmagfh). The same package works in Microsoft Edge (see [Publishing to Microsoft Edge Add-ons](#publishing-to-microsoft-edge-add-ons)).
 
 ## Privacy
 
-The check runs in your browser and nothing is sent anywhere, unless you tap **Full report in SEO Guru**, which opens SEO Guru with the page's address. Permissions are `activeTab` and `scripting` only. Full policy: [marketing/privacy.html](marketing/privacy.html).
+The check runs in your browser and nothing is sent anywhere, unless you tap **Full report in SEO Guru**, which opens SEO Guru with the page's address. **Show on page** only changes how the page looks in your own browser, until you turn it off or reload. Permissions are `activeTab`, `scripting` and `sidePanel`; none of them shows an install warning, and there are no host permissions. Full policy: [marketing/privacy.html](marketing/privacy.html).
 
 ## Development
 
@@ -43,6 +47,8 @@ Layout:
 
 - `src/popup.ts`: the popup; runs the checks and shows the results.
 - `src/collect.ts`: runs in the checked tab; reads the page and the three site files.
+- `src/highlight.ts`: runs in the checked tab for **Show on page**; finds and marks the problems with the same rules as the checks, and removes the marks.
+- `popup.html` is also the side panel page. It works out where it is open (popup, side panel or tab; `?panel=1` forces the side-panel layout) and only the popup is fixed at 380px wide.
 - `popup.html`, `popup.css`, `icons/`, `manifest.json`: copied into `dist/` as they are.
 - `engine/`: SEO Guru's check engine, copied in by `npm run sync-engine`. Don't edit it here.
 - `scripts/`: the sync and build scripts.
@@ -64,10 +70,29 @@ In the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore
 
 1. **Package**: upload `seo-checklist-<version>.zip`.
 2. **Store listing**: paste the description from `marketing/description.txt`. Screenshots and promo tiles are uploaded here, not in the zip.
-3. **Privacy practices**: single purpose is "check the SEO of the current page"; justify `activeTab` (read the page after you click) and `scripting` (run the read step in that tab); declare that no user data is collected; link the published copy of `marketing/privacy.html` as the privacy policy.
+3. **Privacy practices**: single purpose is "check the SEO of the current page"; justify `activeTab` (read the page after you click), `scripting` (run the read step in that tab, and draw or remove the **Show on page** outlines) and `sidePanel` (show the same results in the browser's side panel when you press the **Side panel** button); declare that no user data is collected; link the published copy of `marketing/privacy.html` as the privacy policy.
 4. Submit for review.
 
+## Publishing to Microsoft Edge Add-ons
+
+Edge runs Chrome extensions, so the same `seo-checklist-<version>.zip` is uploaded unchanged. Nothing in the code is Chrome-only: it uses the `chrome.*` APIs Edge supports, Edge has the same side panel API (the **Side panel** button hides itself in a browser without it), and the add-on stores of both browsers are recognised as pages that can't be checked.
+
+1. Sign in to [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview) with a Microsoft account and register as an Edge extension developer (free) if you haven't yet.
+2. **Create new extension**, then upload `seo-checklist-<version>.zip` on the **Packages** page. Partner Center reads the name, version and permissions from `manifest.json`.
+3. **Availability**: Public, all markets (or the markets you want).
+4. **Properties**: category **Productivity** (or Developer tools); privacy policy: **Yes**, with the same privacy policy URL as the Chrome listing (the published copy of `marketing/privacy.html`); website `https://seoguru.anupammondal.in/`; support: `https://github.com/anupammo/seo-checklist/issues`.
+5. **Store listings** (English): description from `marketing/description.txt` (Edge asks for at least 250 characters; the file is longer), a 300×300 logo (`icons/icon128.png` scaled up, or a 300×300 export), the screenshots from `screenshots/` (640×480 or 1280×800) and, optionally, a 440×280 small promo tile from `marketing/`.
+6. **Submit**, adding a note for certification: "Click the icon on any website, then Check this page. Show on page outlines problems on the page; the Side panel button shows the results beside the page. No account or test login needed."
+7. Review usually takes a few business days. For updates, upload the new zip on **Packages** and submit again; bump the version first, as for Chrome.
+
 ## Changelog
+
+### 2.1.0 (27 Dec 2026)
+
+- **Show on page**: outlines images without alt text, links without text and heading problems on the page, with readable labels. **Show on page** links on those checks scroll to the first problem. Marks are removed when you turn it off, on **Check again** and on reload.
+- **Side panel**: the **Side panel** button in the popup keeps the results beside the page. The panel shows which page the results are for, notices when you switch tabs, and **Check again** checks the tab you're on. On a tab the extension hasn't been given access to, it tells you to click the icon there first.
+- The results now show the page title and the time of the check.
+- New `sidePanel` permission (no install warning). Works in Microsoft Edge with the same package.
 
 ### 2.0.0 (27 Dec 2026)
 

@@ -54,3 +54,22 @@ pre.code { margin: 6px 0 0; padding: 8px; background: var(--bg); border: 1px sol
 .row a { color: var(--brand); font-size: 13px; }
 .foot { padding: 8px 14px 12px; font-size: 12px; color: var(--muted); }
 .foot a { color: var(--brand); }
+
+/* Side panel (and a normal tab): use the width there is. The toolbar popup stays 380px wide. */
+html:not([data-view="popup"]) body { width: auto; min-width: 320px; }
+html:not([data-view="popup"]) main, html:not([data-view="popup"]) .foot { max-width: 760px; }
+.top .side { margin-left: auto; white-space: nowrap; flex: none; }
+.for { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; margin-bottom: 12px; }
+.for p { margin: 0; }
+.for-label, .checked-at { font-size: 12px; color: var(--muted); }
+.page-title { font-weight: 600; overflow-wrap: anywhere; }
+.page { margin: 0; }
+.stale { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); font-weight: 600; }
+.hl { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
+.toggle { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+.toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand); }
+.hl-help { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.hl-status { margin: 6px 0 0; font-size: 13px; }
+.hl-status:empty { display: none; }
+.linkbtn { font: inherit; font-size: 13px; background: none; border: 0; padding: 4px 0; color: var(--brand); text-decoration: underline; cursor: pointer; }
+.linkbtn:focus-visible, .toggle input:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
