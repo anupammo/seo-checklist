@@ -15,12 +15,14 @@ What it checks
 
 How it works
 • Click the icon, then "Check this page". You get a score out of 100, grouped by topic, worst problems first.
+• "Show on page" outlines the problems on the page itself, with a small label on each: images without alt text, links without text, and heading problems such as a missing H1 or a skipped level. One click scrolls to the first one.
+• The "Side panel" button keeps the results beside the page while you browse and work on fixes.
 • Each problem says what's wrong and what to change. For common fixes (title, description, canonical, social tags, structured data and more) there's code filled in with the page's own details, ready to copy. "How to fix" opens a step-by-step guide in SEO Guru.
 • It reads the page as visitors see it, after JavaScript has run, so sites built with React, Vue, Wix or Webflow are checked on their real content.
 • Want more? "Full report in SEO Guru" opens the page in SEO Guru: link checks, page speed, history, PDF reports.
 
 Private by design
-The check runs in your browser. The page you check isn't sent anywhere. Only "Full report in SEO Guru" opens SEO Guru with the page's address.
+The check runs in your browser. The page you check isn't sent anywhere. "Show on page" only changes how the page looks in your own browser, until you turn it off or reload. Only "Full report in SEO Guru" opens SEO Guru with the page's address.
 
 Made for site owners, freelancers, content writers, developers and small marketing teams.
 

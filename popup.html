@@ -9,6 +9,7 @@
   <header class="top">
     <img src="icons/icon48.png" alt="" width="24" height="24">
     <h1>SEO Checklist <span>by SEO Guru</span></h1>
+    <button id="side-panel" class="btn small side" type="button" aria-label="Open in side panel" title="Open in side panel: keep the results beside the page while you browse" hidden>Side panel</button>
   </header>
 
   <main>
@@ -25,12 +26,23 @@
         <div>
           <p id="grade" class="grade"></p>
           <p id="counts" class="counts"></p>
-          <p id="page" class="page"></p>
         </div>
       </div>
+      <div class="for">
+        <p class="for-label">Results for</p>
+        <p id="page-title" class="page-title"></p>
+        <p id="page" class="page"></p>
+        <p id="checked-at" class="checked-at"></p>
+      </div>
+      <p id="stale" class="stale" role="status" hidden></p>
       <div class="actions">
         <button id="full" class="btn primary" type="button">Full report in SEO Guru</button>
         <button id="again" class="btn" type="button">Check again</button>
+      </div>
+      <div class="hl">
+        <label class="toggle"><input id="highlight" type="checkbox"> <span>Show on page</span></label>
+        <p class="hl-help">Outlines images without alt text, links without text and heading problems on the page. Only you see it; it goes away when you turn this off or reload.</p>
+        <p id="hl-status" class="hl-status" role="status" aria-live="polite"></p>
       </div>
       <div id="list"></div>
     </section>
