@@ -2,19 +2,25 @@
   "name": "seo-checklist",
   "version": "2.1.0",
   "private": true,
-  "description": "SEO Checklist Chrome extension, scored by SEO Guru's check engine",
+  "description": "SEO Checklist browser extension (Chrome, Edge, Firefox), scored by SEO Guru's check engine",
   "type": "module",
   "scripts": {
     "sync-engine": "node scripts/sync-engine.mjs",
     "build": "node scripts/build.mjs",
     "zip": "node scripts/build.mjs --zip",
+    "build:firefox": "node scripts/build.mjs --firefox",
+    "zip:firefox": "node scripts/build.mjs --firefox --zip",
+    "zip:source": "node scripts/build.mjs --source",
+    "lint:firefox": "npm run build:firefox && web-ext lint --source-dir dist-firefox",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node tests/extension.test.mjs"
+    "test": "npm run build && node tests/extension.test.mjs",
+    "test:firefox": "npm run lint:firefox && node tests/firefox.test.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.287",
     "cheerio": "1.2.0",
     "esbuild": "^0.24.0",
-    "typescript": "^5.6.0"
+    "typescript": "^5.6.0",
+    "web-ext": "^10.10.0"
   }
 }

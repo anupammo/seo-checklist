@@ -192,7 +192,7 @@ async function showOnPage(kind: HighlightKind) {
 
 // ---- Checking ----
 
-const STORE_PAGE = /^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore|microsoftedge\.microsoft\.com\/addons)/;
+const STORE_PAGE = /^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore|microsoftedge\.microsoft\.com\/addons|addons\.mozilla\.org)/;
 
 async function analyze() {
   await hideOnPage(); // "Check again" always starts from a clean page

@@ -1,6 +1,6 @@
 # SEO Checklist by SEO Guru
 
-A Chrome extension that checks the SEO of the page you're on, in one click, and tells you what to fix.
+A browser extension for Chrome, Edge and Firefox that checks the SEO of the page you're on, in one click, and tells you what to fix.
 
 ## What it does
 
@@ -13,13 +13,15 @@ A Chrome extension that checks the SEO of the page you're on, in one click, and 
 - The **Side panel** button (top right of the popup) keeps the results open beside the page while you browse. The panel says which page the results are for and tells you when you've moved to another tab; **Check again** checks the tab you're on.
 - **Full report in SEO Guru** opens `https://seoguru.anupammondal.in/?url=<this page>` for the checks that need a server: link checks, page speed, history and PDF reports.
 
-It can't check Chrome's own pages (`chrome://`) or the Chrome Web Store; Chrome doesn't let extensions read them.
+It can't check the browser's own pages (`chrome://`, `about:`) or the add-on stores; browsers don't let extensions read them.
+
+In Firefox there is no **Side panel** button: Firefox has no side panel API, and its own sidebar isn't given access to the page you click the icon on. Everything else works the same.
 
 In the side panel, Chrome only lets the extension read a tab after you click the SEO Checklist icon on that tab (that click is what grants `activeTab`; a click inside the panel doesn't). If you switch to a tab you haven't clicked the icon on, the panel says so: click the icon there, then **Check again**.
 
 ## Install
 
-[SEO Checklist on the Chrome Web Store](https://chromewebstore.google.com/detail/seo-checklist/jgigdhidhmgikfnccdnehcpgoggmagfh). The same package works in Microsoft Edge (see [Publishing to Microsoft Edge Add-ons](#publishing-to-microsoft-edge-add-ons)).
+[SEO Checklist on the Chrome Web Store](https://chromewebstore.google.com/detail/seo-checklist/jgigdhidhmgikfnccdnehcpgoggmagfh). The same package works in Microsoft Edge (see [Publishing to Microsoft Edge Add-ons](#publishing-to-microsoft-edge-add-ons)). Firefox uses its own build (see [Publishing to Firefox](#publishing-to-firefox-addonsmozillaorg)).
 
 ## Privacy
 
@@ -37,10 +39,15 @@ npm run build         # bundle into dist/
 
 Load it in Chrome: open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the `dist/` folder.
 
+Load it in Firefox: `npm run build:firefox`, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and choose `dist-firefox/manifest.json`.
+
 ```sh
 npm run typecheck     # TypeScript check
 npm test              # build, then run tests/extension.test.mjs
 npm run zip           # build and write seo-checklist-<version>.zip for the store
+npm run zip:firefox   # Firefox build: seo-checklist-firefox-<version>.zip
+npm run zip:source    # source zip addons.mozilla.org asks for
+npm run test:firefox  # Mozilla's validator, then install in a real Firefox (see tests/firefox.test.mjs)
 ```
 
 Layout:
@@ -85,7 +92,26 @@ Edge runs Chrome extensions, so the same `seo-checklist-<version>.zip` is upload
 6. **Submit**, adding a note for certification: "Click the icon on any website, then Check this page. Show on page outlines problems on the page; the Side panel button shows the results beside the page. No account or test login needed."
 7. Review usually takes a few business days. For updates, upload the new zip on **Packages** and submit again; bump the version first, as for Chrome.
 
+## Publishing to Firefox (addons.mozilla.org)
+
+Firefox gets its own build, because its manifest differs: an add-on id, the data-collection statement Mozilla requires for new add-ons ("no data collected"), and no side panel. The code is the same.
+
+1. `npm install`, then `npm run zip:firefox` (writes `seo-checklist-firefox-<version>.zip`) and `npm run zip:source` (writes `seo-checklist-source-<version>.zip` from the committed files).
+2. Optional but recommended: `npm run lint:firefox` runs Mozilla's validator, the same one addons.mozilla.org runs on upload. It should show 0 errors; two warnings that `sidePanel.open` isn't supported are expected (the call only runs where the API exists).
+3. Sign in to the [Add-on Developer Hub](https://addons.mozilla.org/developers/) with a Firefox account (free), **Submit a New Add-on**, choose **On this site** (listed), and upload `seo-checklist-firefox-<version>.zip`.
+4. **Source code**: answer **Yes** (the popup is bundled by esbuild) and upload `seo-checklist-source-<version>.zip`. Build instructions for the reviewer: "Node.js 20+, `npm ci`, `npm run build:firefox`; output in `dist-firefox/`. The `engine/` folder is a copy of SEO Guru's open check code, already included."
+5. **Describe the add-on**: name and summary from `manifest.json`, description from `marketing/description.txt`, category **Search Tools** or **Web Development**, homepage `https://seoguru.anupammondal.in/`, support site `https://github.com/anupammo/seo-checklist/issues`, licence GPL v3, privacy policy: paste or link the published `marketing/privacy.html`. Screenshots from `screenshots/`.
+6. Reviewer notes: "Click the toolbar icon on any website, then Check this page. Show on page outlines problems on the page. No account or test login needed. No data is collected or sent."
+7. Automated review usually signs listed add-ons within minutes to a day; a person may review it later. For updates, bump the version, run both zips again and upload them under **Upload a New Version**.
+
+Firefox for Android (142+) is declared as supported in the manifest; you can untick it at submission if you'd rather list it for desktop only. It hasn't been tested on Android.
+
 ## Changelog
+
+### Firefox build (31 Dec 2026)
+
+- New Firefox version from the same code (`npm run zip:firefox`): popup only, no side panel; declares no data collection; needs Firefox 140 or later. Checked with Mozilla's validator (0 errors) and installed in a real Firefox 162.
+- addons.mozilla.org pages are recognised as pages that can't be checked.
 
 ### 2.1.0 (27 Dec 2026)
 
