@@ -1,6 +1,6 @@
 {
   "name": "seo-checklist",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "description": "SEO Checklist browser extension (Chrome, Edge, Firefox), scored by SEO Guru's check engine",
   "type": "module",

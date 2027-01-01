@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SEO Checklist by SEO Guru",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Check any page with 26 SEO checks and copy-paste fixes. Runs in your browser. Full reports in SEO Guru.",
   "action": {
     "default_popup": "popup.html",
@@ -23,7 +23,12 @@
   "permissions": [
     "scripting",
     "activeTab",
-    "sidePanel"
+    "sidePanel",
+    "identity",
+    "storage"
   ],
-  "homepage_url": "https://seoguru.anupammondal.in/"
+  "homepage_url": "https://seoguru.anupammondal.in/",
+  "background": {
+    "service_worker": "background.js"
+  }
 }

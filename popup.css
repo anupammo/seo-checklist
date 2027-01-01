@@ -73,3 +73,9 @@ html:not([data-view="popup"]) main, html:not([data-view="popup"]) .foot { max-wi
 .hl-status:empty { display: none; }
 .linkbtn { font: inherit; font-size: 13px; background: none; border: 0; padding: 4px 0; color: var(--brand); text-decoration: underline; cursor: pointer; }
 .linkbtn:focus-visible, .toggle input:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+.save-status { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+.save-status:empty { display: none; }
+.save-status a { color: var(--brand); }
+.account { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 14px; border-top: 1px solid var(--border); background: var(--surface); font-size: 13px; }
+.account-text { margin: 0; color: var(--muted); flex: 1 1 100%; }

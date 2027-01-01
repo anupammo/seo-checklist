@@ -439,12 +439,128 @@ try {
   const denied = await noGrant.textContent('#status');
   check(/click its icon/i.test(denied), `no access to the tab: explains what to do ("${denied}")`);
 
+  // ---- Connect to SEO Guru, Save to my account, token refresh, Disconnect ----
+  // The sign-in window itself (chrome.identity.launchWebAuthFlow) can't be driven headless: in the service worker it is
+  // replaced by a stand-in that answers like SEO Guru's /connect page, and the worker's fetch answers like the token
+  // endpoint. Everything else (PKCE, state, storage, the popup, the API calls) is the shipped code.
+  {
+    let sw = context.serviceWorkers().find((w) => w.url().startsWith(`chrome-extension://${extId}/`));
+    if (!sw) sw = await context.waitForEvent('serviceworker', { predicate: (w) => w.url().startsWith(`chrome-extension://${extId}/`), timeout: 10000 });
+    await sw.evaluate(() => {
+      self.__calls = [];
+      chrome.identity.launchWebAuthFlow = async ({ url }) => {
+        self.__authUrl = url;
+        const u = new URL(url);
+        return `${u.searchParams.get('redirect_uri')}?code=sg_ac_test&state=${encodeURIComponent(u.searchParams.get('state'))}`;
+      };
+      self.fetch = async (url, init = {}) => {
+        self.__calls.push({ url: String(url), method: init.method, body: init.body ?? null, auth: init.headers?.Authorization ?? null });
+        const json = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } });
+        if (String(url).endsWith('/api/oauth/token')) return json({ access_token: 'sg_at_' + 'a'.repeat(43), refresh_token: 'sg_rt_' + 'a'.repeat(43), expires_in: 3600, token_type: 'Bearer' });
+        if (String(url).endsWith('/api/v1/me')) return json({ user: { email: 'me@example.com' }, organization: { name: 'My workspace' } });
+        return new Response('{}', { status: 404 });
+      };
+    });
+
+    const target = await context.newPage();
+    await target.goto(`${base}/`, { waitUntil: 'load' });
+    const pop = await context.newPage();
+    const popErrors = [];
+    pop.on('pageerror', (e) => popErrors.push(String(e)));
+    await pop.goto(`chrome-extension://${extId}/popup.html`);
+    await pop.waitForSelector('#account:not([hidden])');
+    check(!(await pop.isHidden('#connect')) && (await pop.isHidden('#save')), 'account: not connected shows "Connect to SEO Guru", no Save button');
+
+    await pop.click('#connect');
+    await pop.waitForFunction(() => /as me@example\.com/.test(document.getElementById('account-text').textContent), null, { timeout: 10000 });
+    const flow = await sw.evaluate(() => ({ authUrl: self.__authUrl, calls: self.__calls, redirect: chrome.identity.getRedirectURL('oauth') }));
+    const auth = new URL(flow.authUrl);
+    const tokenCall = flow.calls.find((c) => c.url.endsWith('/api/oauth/token'));
+    const tokenBody = new URLSearchParams(tokenCall?.body ?? '');
+    const { createHash } = await import('node:crypto');
+    check(
+      auth.origin === 'https://seoguru.anupammondal.in' && auth.pathname === '/connect' && auth.searchParams.get('client_id') === 'chrome' &&
+        auth.searchParams.get('code_challenge_method') === 'S256' && auth.searchParams.get('redirect_uri') === `https://${extId}.chromiumapp.org/oauth`,
+      `connect: opens SEO Guru's /connect with PKCE S256 and the chromiumapp.org redirect (${auth.searchParams.get('redirect_uri')})`,
+    );
+    check(
+      tokenBody.get('grant_type') === 'authorization_code' && tokenBody.get('code') === 'sg_ac_test' && tokenBody.get('redirect_uri') === flow.redirect &&
+        createHash('sha256').update(tokenBody.get('code_verifier') ?? '').digest('base64url') === auth.searchParams.get('code_challenge'),
+      'connect: the code is exchanged with the matching PKCE verifier',
+    );
+    check(!(await pop.isHidden('#disconnect')) && (await pop.isHidden('#connect')), 'connect: shows who is connected, with Disconnect');
+
+    // Save a check of page A
+    const saves = [];
+    await context.route('https://seoguru.anupammondal.in/api/v1/audits', async (r) => {
+      const req = r.request();
+      saves.push({ auth: req.headers().authorization, body: JSON.parse(req.postData() ?? '{}') });
+      await r.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ site: { id: 's1', name: '127.0.0.1' }, issues: { fixed: ['x', 'y'], newIssues: ['z'], stillOpen: [] } }) });
+    });
+    await target.bringToFront();
+    await pop.click('#analyze');
+    await pop.waitForSelector('#results:not([hidden])', { timeout: 15000 });
+    check(!(await pop.isHidden('#save')), 'connected: results have "Save to my account"');
+    await pop.click('#save');
+    await pop.waitForFunction(() => /^Saved to /.test(document.getElementById('save-status').textContent), null, { timeout: 10000 });
+    const saveText = await pop.textContent('#save-status');
+    const shownScore = Number(await pop.textContent('#score'));
+    check(
+      saves.length === 1 && saves[0].auth === 'Bearer sg_at_' + 'a'.repeat(43) && saves[0].body.report?.overallScore === shownScore && saves[0].body.report?.url?.startsWith(base),
+      `save: sends this check (score ${shownScore}) with the access token`,
+    );
+    check(/Saved to 127\.0\.0\.1 \(2 fixed, 1 new since the last saved check\)/.test(saveText), `save: says what changed ("${saveText}")`);
+
+    // An expired access token is refreshed first (rotation saved), then the save goes through
+    const refreshes = [];
+    await context.route('https://seoguru.anupammondal.in/api/oauth/token', async (r) => {
+      refreshes.push(new URLSearchParams(r.request().postData() ?? ''));
+      await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'sg_at_' + 'b'.repeat(43), refresh_token: 'sg_rt_' + 'b'.repeat(43), expires_in: 3600 }) });
+    });
+    await pop.evaluate(async () => {
+      const { seoGuruAccount: a } = await chrome.storage.local.get('seoGuruAccount');
+      await chrome.storage.local.set({ seoGuruAccount: { ...a, expiresAt: Date.now() - 1000 } });
+    });
+    await pop.click('#save');
+    await pop.waitForFunction((n) => document.getElementById('save-status').textContent.startsWith('Saved') && !document.getElementById('save').disabled, null, { timeout: 10000 });
+    const stored = await pop.evaluate(async () => (await chrome.storage.local.get('seoGuruAccount')).seoGuruAccount);
+    check(
+      refreshes.length === 1 && refreshes[0].get('grant_type') === 'refresh_token' && refreshes[0].get('refresh_token') === 'sg_rt_' + 'a'.repeat(43) &&
+        stored.refreshToken === 'sg_rt_' + 'b'.repeat(43) && saves.at(-1).auth === 'Bearer sg_at_' + 'b'.repeat(43),
+      'refresh: an expired token is renewed once, the rotated pair is kept, and the save uses the new token',
+    );
+
+    // A 401 (disconnected on the website) forgets the connection and says so
+    await context.route('https://seoguru.anupammondal.in/api/v1/audits', (r) => r.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"x"}' }));
+    await pop.click('#save');
+    await pop.waitForFunction(() => /ended/.test(document.getElementById('save-status').textContent), null, { timeout: 10000 });
+    await pop.waitForSelector('#connect:not([hidden])');
+    check(await pop.isHidden('#save'), 'disconnected on the website: the extension forgets the tokens and offers Connect again');
+
+    // Disconnect from the extension revokes on SEO Guru
+    await pop.evaluate(() => chrome.storage.local.set({ seoGuruAccount: { accessToken: 'sg_at_x', refreshToken: 'sg_rt_' + 'c'.repeat(43), expiresAt: Date.now() + 3600e3, email: null, workspace: null } }));
+    await pop.waitForSelector('#disconnect:not([hidden])');
+    const revokes = [];
+    await context.route('https://seoguru.anupammondal.in/api/oauth/revoke', async (r) => {
+      revokes.push(new URLSearchParams(r.request().postData() ?? '').get('token'));
+      await r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+    });
+    await pop.click('#disconnect');
+    await pop.waitForSelector('#connect:not([hidden])');
+    const left = await pop.evaluate(async () => (await chrome.storage.local.get('seoGuruAccount')).seoGuruAccount ?? null);
+    check(revokes[0] === 'sg_rt_' + 'c'.repeat(43) && left === null, 'disconnect: revokes the refresh token on SEO Guru and clears it here');
+    check(popErrors.length === 0, `account flow: no popup errors (${popErrors.join('; ')})`);
+    await pop.close();
+    await target.close();
+  }
+
   // ---- The shipped manifest gives no install warnings (sidePanel, activeTab and scripting have none) ----
   const shipped = readFileSync(join(root, 'dist/manifest.json'), 'utf8');
   const warnings = await noGrant.evaluate((m) => new Promise((done) => chrome.management.getPermissionWarningsByManifest(m, done)), shipped);
   check(Array.isArray(warnings) && warnings.length === 0, `shipped manifest has no permission warnings (${JSON.stringify(warnings)})`);
   const shippedJson = JSON.parse(shipped);
   check(shippedJson.permissions.includes('sidePanel') && shippedJson.side_panel?.default_path === 'popup.html' && !shippedJson.host_permissions, 'manifest: sidePanel permission and side_panel path, no host permissions');
+  check(shippedJson.permissions.includes('identity') && shippedJson.permissions.includes('storage') && shippedJson.background?.service_worker === 'background.js', 'manifest: identity and storage for Connect to SEO Guru, background worker');
 
   if (process.env.DUMP_DIR) {
     mkdirSync(process.env.DUMP_DIR, { recursive: true });

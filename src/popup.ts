@@ -4,6 +4,7 @@ import { CATEGORIES, counts, grade } from '@/lib/score';
 import type { SEOAnalysis, SEOCheck } from '@/lib/types';
 import { collectPage } from './collect';
 import { HIGHLIGHT_CSS, clearHighlights, highlightPage, type HighlightKind, type HighlightResult } from './highlight';
+import { ACCOUNT_KEY, AccountError, canConnect, disconnect, readAccount, saveReport } from './account';
 
 const APP = 'https://seoguru.anupammondal.in';
 const UTM = 'utm_source=seo-checklist&utm_medium=extension';
@@ -28,6 +29,7 @@ let ownTabId: number | undefined;
 let windowId: number | undefined;
 
 let checkedUrl = '';
+let lastAnalysis: SEOAnalysis | null = null;
 let checkedTabId: number | undefined;
 /** Tabs that have our outline stylesheet inserted, so it is removed exactly once. */
 const cssTabs = new Set<number>();
@@ -190,6 +192,54 @@ async function showOnPage(kind: HighlightKind) {
   if (r && !r.scrolled) $('hl-status').textContent = `${hlSummary(r)} No ${what} with this problem is visible on the page (it may be hidden), so there’s nothing to scroll to.`;
 }
 
+// ---- SEO Guru account ----
+
+async function showAccount() {
+  if (!canConnect()) return; // Firefox: not yet (SEO Guru doesn't accept its sign-in address)
+  const a = await readAccount();
+  $('account').hidden = false;
+  $('account-text').textContent = a
+    ? `Connected to SEO Guru${a.email ? ` as ${a.email}` : ''}${a.workspace ? ` · ${a.workspace}` : ''}. Saved checks keep your history there.`
+    : 'Connect to your SEO Guru account to save checks and keep the history of each site.';
+  $('connect').hidden = !!a;
+  $('disconnect').hidden = !a;
+  $('save').hidden = !a;
+}
+
+function connectAccount() {
+  const btn = $<HTMLButtonElement>('connect');
+  btn.disabled = true;
+  $('account-text').textContent = 'A SEO Guru window opens: sign in and press Connect.';
+  chrome.runtime.sendMessage({ type: 'connect' }, (r: { ok: boolean; error?: string } | undefined) => {
+    btn.disabled = false;
+    if (chrome.runtime.lastError || !r) return; // the popup was closed and reopened; storage changes update it
+    if (!r.ok) $('account-text').textContent = r.error ?? 'Connecting didn’t finish. Try again.';
+  });
+}
+
+async function saveToAccount() {
+  if (!lastAnalysis) return;
+  const btn = $<HTMLButtonElement>('save');
+  const status = $('save-status');
+  btn.disabled = true;
+  status.textContent = 'Saving…';
+  try {
+    const r = await saveReport(lastAnalysis);
+    status.replaceChildren();
+    if (r.duplicate) {
+      status.textContent = 'Already saved.';
+    } else {
+      const changes = [r.fixed && `${r.fixed} fixed`, r.newIssues && `${r.newIssues} new`].filter(Boolean).join(', ');
+      status.append(`Saved to ${r.siteName}${changes ? ` (${changes} since the last saved check)` : ''}. `);
+      status.append(el('a', { href: `${APP}/?${UTM}`, target: '_blank', rel: 'noopener' }, 'Open SEO Guru'));
+    }
+  } catch (e) {
+    status.textContent = e instanceof AccountError ? e.message : 'Saving failed. Try again.';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 // ---- Checking ----
 
 const STORE_PAGE = /^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore|microsoftedge\.microsoft\.com\/addons|addons\.mozilla\.org)/;
@@ -212,7 +262,9 @@ async function analyze() {
     if (!page) throw new Error('no result');
     checkedUrl = page.url;
     checkedTabId = tab.id;
-    render(runChecks(page.url, page.html, page.signals));
+    lastAnalysis = runChecks(page.url, page.html, page.signals);
+    render(lastAnalysis);
+    $('save-status').textContent = '';
     setStatus('');
   } catch (e) {
     // The side panel has no activeTab grant of its own: a tab it hasn't been given access to can't be read.
@@ -251,6 +303,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     else hideOnPage();
   });
   $('side-panel').addEventListener('click', openSidePanel);
+  $('connect').addEventListener('click', connectAccount);
+  $('disconnect').addEventListener('click', async () => {
+    await disconnect();
+    $('save-status').textContent = '';
+  });
+  $('save').addEventListener('click', saveToAccount);
+  chrome.storage?.onChanged.addListener((changes, area) => {
+    if (area === 'local' && ACCOUNT_KEY in changes) void showAccount();
+  });
+  void showAccount();
 
   view = await detectView();
   document.documentElement.dataset.view = view;

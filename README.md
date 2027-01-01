@@ -11,11 +11,12 @@ A browser extension for Chrome, Edge and Firefox that checks the SEO of the page
 - Each problem says what's wrong and what to change. **How to fix** opens a step-by-step guide in SEO Guru.
 - **Show on page** outlines the problems on the page itself: images without alt text, links without text and heading problems (no H1, more than one H1, no H2, skipped levels such as an H4 straight after an H2), each with a small label. The **Show on page** link on those checks scrolls to the first one. Turning it off, **Check again** or reloading the page removes every mark.
 - The **Side panel** button (top right of the popup) keeps the results open beside the page while you browse. The panel says which page the results are for and tells you when you've moved to another tab; **Check again** checks the tab you're on.
+- **Connect to SEO Guru** (Chrome and Edge, at the bottom of the popup) links the extension to your SEO Guru account. After that, **Save to my account** saves the check you just ran to that website's history in SEO Guru (the site is added if it's new) and says what was fixed or is new since the last saved check. **Disconnect** ends it here and on SEO Guru. Sign-in is OAuth with PKCE through the browser's own sign-in window (`chrome.identity.launchWebAuthFlow`); the extension keeps a 1-hour access key and a 90-day renewal key, rotated on each use, in `chrome.storage.local`.
 - **Full report in SEO Guru** opens `https://seoguru.anupammondal.in/?url=<this page>` for the checks that need a server: link checks, page speed, history and PDF reports.
 
 It can't check the browser's own pages (`chrome://`, `about:`) or the add-on stores; browsers don't let extensions read them.
 
-In Firefox there is no **Side panel** button: Firefox has no side panel API, and its own sidebar isn't given access to the page you click the icon on. Everything else works the same.
+In Firefox there is no **Side panel** button: Firefox has no side panel API, and its own sidebar isn't given access to the page you click the icon on. **Connect to SEO Guru** is not in the Firefox version yet (SEO Guru accepts only the Chrome and Edge sign-in address for now). Everything else works the same.
 
 In the side panel, Chrome only lets the extension read a tab after you click the SEO Checklist icon on that tab (that click is what grants `activeTab`; a click inside the panel doesn't). If you switch to a tab you haven't clicked the icon on, the panel says so: click the icon there, then **Check again**.
 
@@ -25,7 +26,7 @@ In the side panel, Chrome only lets the extension read a tab after you click the
 
 ## Privacy
 
-The check runs in your browser and nothing is sent anywhere, unless you tap **Full report in SEO Guru**, which opens SEO Guru with the page's address. **Show on page** only changes how the page looks in your own browser, until you turn it off or reload. Permissions are `activeTab`, `scripting` and `sidePanel`; none of them shows an install warning, and there are no host permissions. Full policy: [marketing/privacy.html](marketing/privacy.html).
+The check runs in your browser and nothing is sent anywhere, unless you tap **Full report in SEO Guru**, which opens SEO Guru with the page's address, or you connect your account and press **Save to my account**, which sends that one check's results to your account. **Show on page** only changes how the page looks in your own browser, until you turn it off or reload. Permissions are `activeTab`, `scripting`, `sidePanel`, `identity` and `storage` (the last two only for Connect, and not in the Firefox build); none of them shows an install warning (the test checks this), and there are no host permissions. Full policy: [marketing/privacy.html](marketing/privacy.html).
 
 ## Development
 
@@ -77,7 +78,7 @@ In the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore
 
 1. **Package**: upload `seo-checklist-<version>.zip`.
 2. **Store listing**: paste the description from `marketing/description.txt`. Screenshots and promo tiles are uploaded here, not in the zip.
-3. **Privacy practices**: single purpose is "check the SEO of the current page"; justify `activeTab` (read the page after you click), `scripting` (run the read step in that tab, and draw or remove the **Show on page** outlines) and `sidePanel` (show the same results in the browser's side panel when you press the **Side panel** button); declare that no user data is collected; link the published copy of `marketing/privacy.html` as the privacy policy.
+3. **Privacy practices**: single purpose is "check the SEO of the current page"; justify `activeTab` (read the page after you click), `scripting` (run the read step in that tab, and draw or remove the **Show on page** outlines) `sidePanel` (show the same results in the browser's side panel when you press the **Side panel** button), `identity` (open SEO Guru's sign-in when you press **Connect to SEO Guru**) and `storage` (keep the connection keys); under data usage, from 2.2.0 tick **Authentication information** (the SEO Guru keys) and **Website content** (the results of a check the user chooses to save to their own account), and certify they are used only for that and not sold or transferred; link the published copy of `marketing/privacy.html` as the privacy policy.
 4. Submit for review.
 
 ## Publishing to Microsoft Edge Add-ons
@@ -107,6 +108,12 @@ Firefox gets its own build, because its manifest differs: an add-on id, the data
 Firefox for Android (142+) is declared as supported in the manifest; you can untick it at submission if you'd rather list it for desktop only. It hasn't been tested on Android.
 
 ## Changelog
+
+### 2.2.0 (1 Jan 2027)
+
+- **Connect to SEO Guru** and **Save to my account** (Chrome and Edge): save a check to the site's history in your SEO Guru account, see what was fixed or is new since the last saved check, and disconnect at any time. Nothing is sent unless you connect and press Save.
+- New `identity` and `storage` permissions (no install warning) and a small background worker that runs the sign-in, so it finishes even if the popup closes. Not in the Firefox build.
+- Privacy policy updated (section 5).
 
 ### Firefox build (31 Dec 2026)
 

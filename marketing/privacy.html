@@ -13,13 +13,13 @@
 </head>
 <body>
     <h1>SEO Checklist Privacy Policy</h1>
-    <p class="last-updated">Last updated: 27 December 2026 (version 2.1)</p>
+    <p class="last-updated">Last updated: 1 January 2027 (version 2.2)</p>
 
     <h2>1. What the extension reads</h2>
     <p>Only when you click <strong>Check this page</strong>, SEO Checklist reads the page open in the current tab, after its scripts have run. It also reads three public files from that same website, the same ones search engines read: <code>/robots.txt</code>, <code>/sitemap.xml</code> and <code>/llms.txt</code>. It reads nothing on other tabs or other websites, and nothing in the background.</p>
 
     <h2>2. Where the check runs</h2>
-    <p>The checks run inside your browser. The page, its address and the results are not sent to us or to anyone else, and they are not stored: closing the popup clears them.</p>
+    <p>The checks run inside your browser. The page, its address and the results are not sent to us or to anyone else, and they are not stored: closing the popup clears them. The one exception is section 5: a check you choose to save to your own SEO Guru account.</p>
 
     <h2>3. "Show on page" and the side panel</h2>
     <p>If you turn on <strong>Show on page</strong>, the extension draws outlines and small labels on the page in the current tab, to point at problems it found there. This only changes how the page looks in your own browser: nothing is sent or saved, and the marks are gone when you turn it off, check again or reload the page. The <strong>Side panel</strong> button shows the same results in your browser's side panel; it reads a page only when you press <strong>Check this page</strong> or <strong>Check again</strong>, and only a tab you have clicked the extension's icon on.</p>
@@ -27,26 +27,33 @@
     <h2>4. "Full report in SEO Guru"</h2>
     <p>If you tap <strong>Full report in SEO Guru</strong>, a new tab opens SEO Guru (seoguru.anupammondal.in) with the page's address filled in, and SEO Guru checks that public address from its server. Only the address is passed, not the page content. SEO Guru's own <a href="https://seoguru.anupammondal.in/privacy">privacy policy</a> covers what happens there. Nothing is sent to SEO Guru unless you tap that button. Links from the extension to SEO Guru carry <code>utm_source=seo-checklist</code> so we can count visits that come from the extension.</p>
 
-    <h2>5. What we never collect</h2>
+    <h2>5. Connecting your SEO Guru account (optional, Chrome and Edge)</h2>
+    <p>Nothing here happens unless you press <strong>Connect to SEO Guru</strong>. That opens SEO Guru's sign-in in a browser window, where you approve the connection. The extension then keeps two keys from SEO Guru (an access key that lasts an hour and a renewal key that lasts 90 days) in the extension's own storage on your computer. It never sees your Google password.</p>
+    <p>When you press <strong>Save to my account</strong>, the results of that one check are sent to SEO Guru and saved in your account, so you can see the history of the site there. The results are the page's address, title and description, the score, each check's result and message, and the lists the checks used (the page's links with their text, images without alt text or sizes, and social tags). The page's full text and code are not sent. SEO Guru's <a href="https://seoguru.anupammondal.in/privacy">privacy policy</a> covers what it keeps. Checks you don't save are never sent.</p>
+    <p><strong>Disconnect</strong> deletes the keys from the extension and ends the connection on SEO Guru. You can also end it on SEO Guru under <strong>Account → Connected apps and tokens</strong>. The Firefox version doesn't offer Connect yet.</p>
+
+    <h2>6. What we never collect</h2>
     <ul>
         <li>Personal information</li>
         <li>Browsing history</li>
-        <li>The content of the pages you check</li>
+        <li>The content of the pages you check (only the results of a check you choose to save, as in section 5)</li>
         <li>Cookies or sign-in details (files are read without cookies)</li>
     </ul>
     <p>We don't sell or share data, and we don't use it for advertising or credit decisions.</p>
 
-    <h2>6. Permissions</h2>
+    <h2>7. Permissions</h2>
     <ul>
         <li><code>activeTab</code>: read the current tab, only after you click the extension.</li>
         <li><code>scripting</code>: run the read-the-page step in that tab, and draw or remove the "Show on page" outlines.</li>
         <li><code>sidePanel</code>: show the results in the browser's side panel when you press the "Side panel" button (Chrome and Edge only; the Firefox version doesn't ask for it).</li>
+        <li><code>identity</code>: open SEO Guru's sign-in window when you press "Connect to SEO Guru" (Chrome and Edge only).</li>
+        <li><code>storage</code>: keep the connection keys from section 5 on your computer (Chrome and Edge only).</li>
     </ul>
 
-    <h2>7. Changes to this policy</h2>
-    <p>Changes are posted on this page with a new "Last updated" date. If a future version sends anything more, for example after you choose to connect your SEO Guru account, this page will say so before that version is published.</p>
+    <h2>8. Changes to this policy</h2>
+    <p>Changes are posted on this page with a new "Last updated" date. If a future version sends anything more, this page will say so before that version is published.</p>
 
-    <h2>8. Contact</h2>
+    <h2>9. Contact</h2>
     <p>Questions: open an issue at <a href="https://github.com/anupammo/seo-checklist/issues">github.com/anupammo/seo-checklist/issues</a>.</p>
 </body>
 </html>
