@@ -19,14 +19,14 @@ if (process.argv.includes('--source')) {
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 await build({
-  entryPoints: ['src/popup.ts'],
+  entryPoints: firefox ? ['src/popup.ts'] : ['src/popup.ts', 'src/background.ts'],
   bundle: true,
   // Firefox reviewers read the shipped code: keep it unminified there (the source zip is still required).
   minify: !firefox,
   format: 'iife',
   platform: 'browser',
   target: firefox ? 'firefox140' : 'chrome110',
-  outfile: `${out}/popup.js`,
+  outdir: out,
   alias: { '@/lib': resolve('engine/lib') },
   legalComments: 'none',
 });
@@ -51,7 +51,9 @@ function manifest() {
 function firefoxManifest() {
   const m = manifest();
   delete m.side_panel;
-  m.permissions = m.permissions.filter((p) => p !== 'sidePanel');
+  // No "Connect to SEO Guru" in Firefox yet: SEO Guru accepts only the Chrome / Edge sign-in address. The popup hides it.
+  delete m.background;
+  m.permissions = m.permissions.filter((p) => !['sidePanel', 'identity', 'storage'].includes(p));
   m.browser_specific_settings = {
     gecko: {
       id: 'seo-checklist@seoguru.anupammondal.in',

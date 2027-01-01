@@ -38,7 +38,9 @@
       <div class="actions">
         <button id="full" class="btn primary" type="button">Full report in SEO Guru</button>
         <button id="again" class="btn" type="button">Check again</button>
+        <button id="save" class="btn" type="button" hidden>Save to my account</button>
       </div>
+      <p id="save-status" class="save-status" role="status" aria-live="polite"></p>
       <div class="hl">
         <label class="toggle"><input id="highlight" type="checkbox"> <span>Show on page</span></label>
         <p class="hl-help">Outlines images without alt text, links without text and heading problems on the page. Only you see it; it goes away when you turn this off or reload.</p>
@@ -47,6 +49,12 @@
       <div id="list"></div>
     </section>
   </main>
+
+  <section id="account" class="account" aria-label="SEO Guru account" hidden>
+    <p id="account-text" class="account-text"></p>
+    <button id="connect" class="linkbtn" type="button">Connect to SEO Guru</button>
+    <button id="disconnect" class="linkbtn" type="button" hidden>Disconnect</button>
+  </section>
 
   <footer class="foot">
     <a href="https://seoguru.anupammondal.in/?utm_source=seo-checklist&amp;utm_medium=extension" target="_blank" rel="noopener">seoguru.anupammondal.in</a>
